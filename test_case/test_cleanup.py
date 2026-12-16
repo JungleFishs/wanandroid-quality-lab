@@ -44,3 +44,15 @@ def test_cleanup_refuses_ambiguous_match():
     with pytest.raises(AssertionError, match="多个匹配"):
         cleanup_collection(api, "this-run", "same-url")
     api.delete.assert_not_called()
+
+
+def test_cleanup_can_find_updated_item_and_checks_expected_id():
+    api = Mock()
+    api.list_all.return_value = response([{"id": 7, "name": "after", "link": "new-link"}])
+    api.delete.return_value = response()
+    cleanup_collection(api, "before", "old-link", updated=("after", "new-link"), expected_id=7)
+    api.delete.assert_called_once_with(7)
+    api.reset_mock()
+    with pytest.raises(AssertionError, match="登记 ID"):
+        cleanup_collection(api, "before", "old-link", updated=("after", "new-link"), expected_id=8)
+    api.delete.assert_not_called()

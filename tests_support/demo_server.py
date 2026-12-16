@@ -11,9 +11,10 @@ DEMO_PASSWORD = "offline-demo-only"
 
 
 @contextmanager
-def demo_server():
+def demo_server(*, fault=None):
     entries = {}
     next_id = 0
+    fault_fired = False
     lock = Lock()
 
     class Handler(BaseHTTPRequestHandler):
@@ -49,7 +50,7 @@ def demo_server():
             return self.reply(data=items)
 
         def do_POST(self):
-            nonlocal next_id
+            nonlocal next_id, fault_fired
             form = parse_qs(
                 self.rfile.read(int(self.headers.get("Content-Length", 0))).decode(),
                 keep_blank_values=True,
@@ -65,7 +66,9 @@ def demo_server():
                     data={"username": DEMO_USERNAME},
                     cookie="demo_session=active; Path=/; HttpOnly",
                 )
-            if self.path not in ("/lg/collect/addtool/json", "/lg/collect/deletetool/json"):
+            if self.path not in (
+                "/lg/collect/addtool/json", "/lg/collect/updatetool/json", "/lg/collect/deletetool/json",
+            ):
                 return self.reply(-1, status=404)
             if not self.authenticated():
                 return self.reply(-1001)
@@ -77,10 +80,29 @@ def demo_server():
                     item = {"id": next_id, "name": field("name"), "link": field("link")}
                     entries[next_id] = item
                 return self.reply(data=item)
-            entry_id = field("id")
+            raw_id = field("id")
+            if not raw_id.isdecimal():
+                return self.reply(-1)
+            entry_id = int(raw_id)
             with lock:
-                removed = entries.pop(int(entry_id), None) if entry_id.isdecimal() else None
-            return self.reply(0 if removed else -1)
+                if entry_id not in entries:
+                    code = -1
+                elif self.path == "/lg/collect/updatetool/json":
+                    if field("name") and field("link"):
+                        entries[entry_id] = {
+                            "id": entry_id, "name": field("name"), "link": field("link"),
+                        }
+                        code = 0
+                    else:
+                        code = -1
+                elif fault == "stale-delete" and not fault_fired:
+                    # 故意返回成功但不删除；清理请求恢复正常。
+                    fault_fired = True
+                    code = 0
+                else:
+                    entries.pop(entry_id)
+                    code = 0
+            return self.reply(code)
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         worker = Thread(target=server.serve_forever, daemon=True)

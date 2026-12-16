@@ -1,6 +1,6 @@
 # 玩 Android API 自动化测试
 
-一个可离线复现、可选真实联调的接口测试项目。使用 **pytest + requests + Allure** 验证登录、用户信息、收藏三个业务模块。默认运行不会访问玩 Android 或使用真实账号；安装完依赖后，断网也能演示。
+一套可离线复现、可选真实联调的接口自动化验收系统。使用 **pytest + requests + Allure** 验证登录、用户信息、收藏三个业务模块。默认运行不会访问玩 Android 或使用真实账号；安装完依赖后，断网也能演示。
 
 ## 三分钟复现
 
@@ -20,10 +20,13 @@ python scripts/run_demo.py
 
 | 证据 | 位置 |
 | --- | --- |
+| 可直接打开的质量仪表盘 | `report/quality.html` |
 | 测试数量、失败位置、覆盖率 | 终端 |
 | JUnit 测试结果 | `report/junit.xml` |
 | 代码覆盖结果 | `report/coverage.xml` |
 | Allure 原始结果 | `report/allure-results/` |
+
+双击 `report/quality.html` 即可筛选测试结果、展开失败详情并查看各模块覆盖率。不需要 Java、Web 服务器或外部资源。
 
 安装 Allure CLI 后可运行 `allure serve report/allure-results` 查看交互报告。没有 Allure CLI 不影响运行和生成证据。只想演示登录时，运行 `python -m pytest -m smoke -q`。
 
@@ -31,9 +34,17 @@ python scripts/run_demo.py
 
 - **接口层 `api/`**：集中维护接口路径和请求参数。
 - **公共层 `common/`**：统一处理超时、HTTP 状态、JSON/业务协议与配置；日志和报告不记录请求参数、响应正文或 Cookie。
-- **用例与数据 `test_case/`、`data/`**：登录进行 YAML 参数化；收藏按本次条目的唯一标识查找、按 ID 删除并复查，失败时也尝试清理。
+- **用例与数据 `test_case/`、`data/`**：登录进行 YAML 参数化；收藏验证新增、查询、编辑、删除的全生命周期；按 ID 检查持久化，失败时按编辑前后的唯一标识清理。
 - **离线替身 `tests_support/`**：在本机随机端口处理真实 HTTP 请求；演示 Cookie 和收藏状态，不假装覆盖线上所有行为。
-- **CI `.github/workflows/ci.yml`**：GitHub Actions 在 Python 3.10 和 3.12 上运行同一个演示入口，上传证据。可在 [Actions](https://github.com/JungleFishs/wanandroid-api-test/actions) 打开某次运行并从 Artifacts 下载报告。90% 门槛仅针对 `api/`、`common/` 的行覆盖率。
+- **CI `.github/workflows/ci.yml`**：GitHub Actions 在 Python 3.10 和 3.12 上运行同一个演示入口，上传证据。可在 [Actions](https://github.com/JungleFishs/wanandroid-api-test/actions) 打开某次运行并从 Artifacts 下载报告。90% 门槛仅针对 `api/`、`common/` 及报告生成器的行覆盖率。
+
+## 故障演示：证明测试不是只会亮绿灯
+
+```bash
+python scripts/run_demo.py --fault stale-delete
+```
+
+仅离线替身会让一次删除返回“成功”而保留记录。测试会复查持久化状态并失败（退出码 1）；打开 `report/fault-stale-delete/quality.html` 可看到失败位置和诊断。故障报告不会覆盖正常报告。CI 同时检查默认验收和这一预期失败。
 
 ## 可选：真实服务联调
 

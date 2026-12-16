@@ -1,4 +1,4 @@
-"""根据本次测试的唯一标识清理，不误删已有收藏。"""
+"""按本次执行的完整标识清理；编辑前后的两个状态都能识别。"""
 from common.http_client import expect_code
 
 
@@ -14,7 +14,11 @@ def find_owned(items, name, link):
     return entry_id
 
 
-def cleanup_collection(api, name, link):
-    entry_id = find_owned(expect_code(api.list_all()), name, link)
-    if entry_id is not None:
-        expect_code(api.delete(entry_id))
+def cleanup_collection(api, name, link, *, updated=None, expected_id=None):
+    items = expect_code(api.list_all())
+    variants = [(name, link)] if updated is None else [(name, link), updated]
+    matches = {entry_id for pair in variants if (entry_id := find_owned(items, *pair)) is not None}
+    if len(matches) > 1 or (matches and expected_id is not None and matches != {expected_id}):
+        raise AssertionError("收藏归属与登记 ID 不一致；不执行清理")
+    if matches:
+        expect_code(api.delete(matches.pop()))
