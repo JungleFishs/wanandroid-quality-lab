@@ -1,15 +1,20 @@
-"""用户信息模块测试用例"""
 import allure
+import pytest
 
-from common.config_loader import load_config
+from api.user_api import UserApi
+from common.http_client import HttpClient, expect_code
 
 
-@allure.epic("玩Android接口自动化测试")
-@allure.feature("用户信息模块")
-class TestUserInfo:
+@allure.feature("用户信息")
+@pytest.mark.integration
+def test_get_user_info(user_api, settings):
+    data = expect_code(user_api.get_user_info())
+    if data["userInfo"]["username"] != settings.username:
+        pytest.fail("用户信息与登录账号不一致", pytrace=False)
 
-    def test_get_user_info(self, user_api, config):
-        """登录后获取个人信息，校验返回的就是当前登录账号"""
-        resp = user_api.get_user_info()
-        assert resp["errorCode"] == 0, resp
-        assert resp["data"]["userInfo"]["username"] == config["account"]["username"]
+
+@allure.feature("用户信息")
+@pytest.mark.integration
+def test_anonymous_cannot_read_user(settings):
+    with HttpClient(settings.host) as client:
+        expect_code(UserApi(client).get_user_info(), -1001)

@@ -1,15 +1,11 @@
-# 登录模块的参数化用例数据，每一条就是一个测试场景
-- case_name: 正常登录
-  username: Ytest111
-  password: 123456
-  expect_error_code: 0
+- id: valid-password
+  password_kind: valid
+  expected_code: 0
 
-- case_name: 密码错误
-  username: Ytest111
-  password: wrong_password_123
-  expect_error_code: -1
+- id: incorrect-password
+  password_kind: incorrect
+  expected_code: -1
 
-- case_name: 密码为空
-  username: Ytest111
-  password: ""
-  expect_error_code: -1
+- id: empty-password
+  password_kind: empty
+  expected_code: -1

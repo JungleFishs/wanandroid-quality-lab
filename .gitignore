@@ -1,5 +1,12 @@
+.venv/
 venv/
 __pycache__/
 logs/
 report/
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.env
+.idea/
+.mimosa/

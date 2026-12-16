@@ -1,27 +1,24 @@
-"""登录模块测试用例（数据驱动：用例数据来自 data/login_data.yaml）"""
+from uuid import uuid4
+
 import allure
 import pytest
 
 from api.login_api import LoginApi
-from common.config_loader import load_config, load_yaml
-from common.http_client import HttpClient
+from common.config_loader import load_yaml
+from common.http_client import HttpClient, expect_code
 
-login_cases = load_yaml("data/login_data.yaml")
-config = load_config()
+CASES = load_yaml("data/login_data.yaml")
 
 
-@allure.epic("玩Android接口自动化测试")
-@allure.feature("登录模块")
+@allure.feature("登录")
 @pytest.mark.smoke
-class TestLogin:
-
-    @pytest.mark.parametrize("case", login_cases, ids=[c["case_name"] for c in login_cases])
-    def test_login(self, case):
-        """逐条执行 yaml 里的登录场景，正向用例额外校验返回的用户名"""
-        # 登录接口本身不需要登录态，所以这里新建一个独立的客户端
-        resp = LoginApi(HttpClient(config["host"])).login(
-            case["username"], case["password"]
-        )
-        assert resp["errorCode"] == case["expect_error_code"], resp
-        if case["expect_error_code"] == 0:
-            assert resp["data"]["username"] == case["username"]
+@pytest.mark.integration
+@pytest.mark.parametrize("case", CASES, ids=[case["id"] for case in CASES])
+def test_login(settings, case):
+    passwords = {"valid": settings.password, "incorrect": uuid4().hex, "empty": ""}
+    with HttpClient(settings.host) as client:
+        response = LoginApi(client).login(settings.username, passwords[case["password_kind"]])
+        data = expect_code(response, case["expected_code"])
+        if case["password_kind"] == "valid":
+            if not isinstance(data, dict) or data.get("username") != settings.username:
+                pytest.fail("登录返回的用户名与本次账号不一致", pytrace=False)

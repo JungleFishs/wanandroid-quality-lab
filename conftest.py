@@ -1,38 +1,47 @@
-"""pytest 全局 fixtures：所有用例共用的 HTTP 客户端和接口对象"""
-import sys
-from pathlib import Path
-
+"""默认启动回环地址测试服务；只有 --live 才访问公网。"""
 import pytest
-
-# 保证 pytest 在任意目录执行时都能找到项目内的模块
-sys.path.insert(0, str(Path(__file__).parent))
 
 from api.collect_api import CollectApi
 from api.login_api import LoginApi
 from api.user_api import UserApi
-from common.config_loader import load_config
-from common.http_client import HttpClient
+from common.config_loader import Settings, live_settings
+from common.http_client import HttpClient, expect_code
+from tests_support.demo_server import DEMO_PASSWORD, DEMO_USERNAME, demo_server
+
+
+def pytest_addoption(parser):
+    parser.addoption("--live", action="store_true", help="对玩 Android 真实服务联调")
+
+
+def pytest_configure(config):
+    if config.getoption("--live"):
+        try:
+            live_settings()
+        except ValueError as exc:
+            raise pytest.UsageError(str(exc)) from None
 
 
 @pytest.fixture(scope="session")
-def config():
-    """全局配置（域名、测试账号等）"""
-    return load_config()
+def settings(pytestconfig):
+    if pytestconfig.getoption("--live"):
+        yield live_settings()
+    else:
+        with demo_server() as url:
+            yield Settings(url, DEMO_USERNAME, DEMO_PASSWORD)
 
 
 @pytest.fixture(scope="session")
-def client(config):
-    """全局 HTTP 客户端：整个测试会话先登录一次，后续请求自动携带 cookie"""
-    c = HttpClient(config["host"])
-    LoginApi(c).login(config["account"]["username"], config["account"]["password"])
-    return c
+def client(settings):
+    with HttpClient(settings.host) as http:
+        expect_code(LoginApi(http).login(settings.username, settings.password))
+        yield http
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def user_api(client):
     return UserApi(client)
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def collect_api(client):
     return CollectApi(client)
