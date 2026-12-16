@@ -1,4 +1,6 @@
-# 玩 Android API 自动化测试
+# 玩 Android 接口质量验证平台
+
+**WanAndroid Quality Lab**
 
 一套可离线复现、可选真实联调的接口自动化验收系统。使用 **pytest + requests + Allure** 验证登录、用户信息、收藏三个业务模块。默认运行不会访问玩 Android 或使用真实账号；安装完依赖后，断网也能演示。
 
@@ -36,7 +38,7 @@ python scripts/run_demo.py
 - **公共层 `common/`**：统一处理超时、HTTP 状态、JSON/业务协议与配置；日志和报告不记录请求参数、响应正文或 Cookie。
 - **用例与数据 `test_case/`、`data/`**：登录进行 YAML 参数化；收藏验证新增、查询、编辑、删除的全生命周期；按 ID 检查持久化，失败时按编辑前后的唯一标识清理。
 - **离线替身 `tests_support/`**：在本机随机端口处理真实 HTTP 请求；演示 Cookie 和收藏状态，不假装覆盖线上所有行为。
-- **CI `.github/workflows/ci.yml`**：GitHub Actions 在 Python 3.10 和 3.12 上运行同一个演示入口，上传证据。可在 [Actions](https://github.com/JungleFishs/wanandroid-api-test/actions) 打开某次运行并从 Artifacts 下载报告。90% 门槛仅针对 `api/`、`common/` 及报告生成器的行覆盖率。
+- **CI `.github/workflows/ci.yml`**：GitHub Actions 在 Python 3.10 和 3.12 上运行同一个演示入口，上传证据。可在 仓库的 **Actions** 页面 打开某次运行并从 Artifacts 下载报告。90% 门槛仅针对 `api/`、`common/` 及报告生成器的行覆盖率。
 
 ## 故障演示：证明测试不是只会亮绿灯
 

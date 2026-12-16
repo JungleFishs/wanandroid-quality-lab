@@ -98,7 +98,7 @@ def render(cases, files, exit_code, threshold=90):
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WanAndroid · API 质量报告</title>
+<title>WanAndroid Quality Lab · 接口质量报告</title>
 <style>
 :root {{ color-scheme:light; --ink:#182841; --muted:#465870; --line:#dae3ee; --blue:#185693; }}
 * {{ box-sizing:border-box; }}
@@ -131,8 +131,8 @@ footer {{ margin-top:16px; color:var(--muted); }}
 </style>
 </head><body><main>
 <header>
-<p class="kicker">WANANDROID · OFFLINE API VERIFICATION</p>
-<h1>接口自动化质量报告</h1>
+<p class="kicker">WANANDROID QUALITY LAB</p>
+<h1>玩 Android 接口质量报告</h1>
 <p>本机接口替身 · JUnit 执行结果 · Python 行覆盖率</p>
 <span class="chip {state}">质量门禁：{gate}</span>
 </header>
